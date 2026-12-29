@@ -24,7 +24,9 @@ PAN_ERR_INVALID_IP_FORMAT = "Invalid IP format"
 PAN_ERR_DEVICE_CONNECTIVITY = "Error while connecting to device"
 PAN_ERR_PARSE_POLICY_DATA = "Unable to parse security policy config"
 PAN_ERR_NO_POLICY_ENTRIES_FOUND = "Could not find any security policies to update"
-PAN_ERR_NO_ALLOW_POLICY_ENTRIES_FOUND = "Did not find any policies with an 'allow' action. Need at least one such policy"
+PAN_ERR_NO_ALLOW_POLICY_ENTRIES_FOUND = (
+    "Did not find any policies with an 'allow' action. Need at least one such policy"
+)
 PAN_ERR_APP_RESPONSE = "Unable to parse application info response"
 
 PAN_PROG_USING_BASE_URL = "Using base URL '{base_url}'"
@@ -74,7 +76,8 @@ SEC_POL_DEF_ELEMS += "<category><member>any</member></category>"
 SEC_POL_DEF_ELEMS += "<service><member>application-default</member></service>"
 SEC_POL_DEF_ELEMS += "<description>Created by Phantom, please don't edit</description>"
 SEC_POL_DENY_DEF_ELEMS = SEC_POL_DEF_ELEMS.replace(
-    "<service><member>application-default</member></service>", "<service><member>any</member></service>"
+    "<service><member>application-default</member></service>",
+    "<service><member>any</member></service>",
 )
 
 SEC_POL_DEF_ELEMS_SRC = "<from><member>any</member></from>"
@@ -85,7 +88,8 @@ SEC_POL_DEF_ELEMS_SRC += "<category><member>any</member></category>"
 SEC_POL_DEF_ELEMS_SRC += "<service><member>application-default</member></service>"
 SEC_POL_DEF_ELEMS_SRC += "<description>Created by Phantom, please don't edit</description>"
 SEC_POL_DENY_DEF_ELEMS_SRC = SEC_POL_DEF_ELEMS_SRC.replace(
-    "<service><member>application-default</member></service>", "<service><member>any</member></service>"
+    "<service><member>application-default</member></service>",
+    "<service><member>any</member></service>",
 )
 
 ACTION_NODE_DENY = "<action>deny</action>"
@@ -100,7 +104,9 @@ URL_PROF_XPATH = "/config/devices/entry/vsys/entry[@name='{vsys}']/profiles/url-
 URL_PROF_ELEM = "<description>Created by Phantom</description><block><member>{url_category_name}</member></block>"
 
 URL_CAT_XPATH = "/config/devices/entry/vsys/entry[@name='{vsys}']/profiles/custom-url-category/entry[@name='{url_category_name}']"
-URL_CAT_ELEM = "<description>Created by Phantom</description><list>{members}</list><type>URL List</type>"
+URL_CAT_ELEM = (
+    "<description>Created by Phantom</description><list>{members}</list><type>URL List</type>"
+)
 URL_CAT_MEMBER_ELEM = "<member>{url}</member>"
 DEL_URL_XPATH = "/list/member[text()='{url}']"
 
@@ -110,18 +116,24 @@ APP_GRP_ELEM = "<members><member>{app_name}</member></members>"
 
 DEL_APP_XPATH = "/members/member[text()='{app_name}']"
 
-ADDR_GRP_XPATH = "/config/devices/entry/vsys/entry[@name='{vsys}']/address-group/entry[@name='{ip_group_name}']"
+ADDR_GRP_XPATH = (
+    "/config/devices/entry/vsys/entry[@name='{vsys}']/address-group/entry[@name='{ip_group_name}']"
+)
 ADDR_GRP_ELEM = "<static><member>{addr_name}</member></static>"
 DEL_ADDR_GRP_XPATH = "/static/member[text()='{addr_name}']"
 
-IP_ADDR_XPATH = "/config/devices/entry/vsys/entry[@name='{vsys}']/address/entry[@name='{ip_addr_name}']"
+IP_ADDR_XPATH = (
+    "/config/devices/entry/vsys/entry[@name='{vsys}']/address/entry[@name='{ip_addr_name}']"
+)
 IP_ADDR_ELEM = "<{type}>{ip}</{type}><tag><member>{tag}</member></tag>"
 IP_ADDR_ELEM_WITHOUT_TAG = "<{type}>{ip}</{type}>"
 
 TAG_CONTAINER_COMMENT = "Phantom Container ID"
 TAG_COLOR = "color7"
 TAG_XPATH = "/config/devices/entry/vsys/entry[@name='{vsys}']/tag"
-TAG_ELEM = "<entry name='{tag}'><color>{tag_color}</color><comments>{tag_comment}</comments></entry>"
+TAG_ELEM = (
+    "<entry name='{tag}'><color>{tag_color}</color><comments>{tag_comment}</comments></entry>"
+)
 
 APP_LIST_XPATH = "/config/predefined/application"
 CUSTOM_APP_LIST_XPATH = "/config/devices/entry/vsys/entry[@name='{vsys}']/application"

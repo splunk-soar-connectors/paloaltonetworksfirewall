@@ -111,15 +111,21 @@ class PanConnector(BaseConnector):
         response = response_dict.get("response")
 
         if response is None:
-            return action_result.set_status(phantom.APP_ERROR, PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response"))
+            return action_result.set_status(
+                phantom.APP_ERROR, PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response")
+            )
 
         status = response.get("@status")
 
         if status is None:
-            return action_result.set_status(phantom.APP_ERROR, PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response/status"))
+            return action_result.set_status(
+                phantom.APP_ERROR, PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response/status")
+            )
 
         if status != "success":
-            action_result.set_status(phantom.APP_ERROR, PAN_ERR_REPLY_NOT_SUCC.format(status=status))
+            action_result.set_status(
+                phantom.APP_ERROR, PAN_ERR_REPLY_NOT_SUCC.format(status=status)
+            )
         else:
             action_result.set_status(phantom.APP_SUCCESS, PAN_SUCC_REST_CALL_SUCCEEDED)
 
@@ -139,12 +145,16 @@ class PanConnector(BaseConnector):
     def _validate_action_parameters(self, param):
         for param_name in (PAN_JSON_VSYS, PAN_JSON_URL, PAN_JSON_APPLICATION):
             value = param.get(param_name)
-            if value is not None and (not isinstance(value, str) or self._XPATH_META_RE.search(value)):
+            if value is not None and (
+                not isinstance(value, str) or self._XPATH_META_RE.search(value)
+            ):
                 return f"Invalid value for '{param_name}' parameter"
 
         ip_value = param.get(PAN_JSON_IP)
         if ip_value is not None and (
-            not isinstance(ip_value, str) or len(ip_value) > 255 or any(char in self._IP_META_CHARS for char in ip_value)
+            not isinstance(ip_value, str)
+            or len(ip_value) > 255
+            or any(char in self._IP_META_CHARS for char in ip_value)
         ):
             return f"Invalid value for '{PAN_JSON_IP}' parameter"
 
@@ -154,17 +164,23 @@ class PanConnector(BaseConnector):
         data = {"type": "keygen", "user": self._username, "password": self._password}
 
         try:
-            response = requests.post(self._base_url, data=data, verify=self._verify, timeout=PAN_DEFAULT_TIMEOUT)
+            response = requests.post(
+                self._base_url, data=data, verify=self._verify, timeout=PAN_DEFAULT_TIMEOUT
+            )
         except Exception as e:
             self.error_print(PAN_ERR_DEVICE_CONNECTIVITY, e)
-            return action_result.set_status(phantom.APP_ERROR, f"{PAN_ERR_DEVICE_CONNECTIVITY}: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"{PAN_ERR_DEVICE_CONNECTIVITY}: {e!s}"
+            )
 
         try:
             xml = response.text
             response_dict = _safe_xml_to_dict(xml)
         except Exception as e:
             self.error_print(PAN_ERR_UNABLE_TO_PARSE_REPLY, e)
-            return action_result.set_status(phantom.APP_ERROR, f"{PAN_ERR_UNABLE_TO_PARSE_REPLY}: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"{PAN_ERR_UNABLE_TO_PARSE_REPLY}: {e!s}"
+            )
 
         response = response_dict.get("response")
 
@@ -225,10 +241,14 @@ class PanConnector(BaseConnector):
         self.debug_print("Making rest call")
 
         try:
-            response = requests.post(self._base_url, data=data, verify=self._verify, timeout=PAN_DEFAULT_TIMEOUT)
+            response = requests.post(
+                self._base_url, data=data, verify=self._verify, timeout=PAN_DEFAULT_TIMEOUT
+            )
         except Exception as e:
             self.error_print(PAN_ERR_DEVICE_CONNECTIVITY, e)
-            return action_result.set_status(phantom.APP_ERROR, f"{PAN_ERR_DEVICE_CONNECTIVITY}: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"{PAN_ERR_DEVICE_CONNECTIVITY}: {e!s}"
+            )
 
         try:
             xml = response.text
@@ -238,7 +258,9 @@ class PanConnector(BaseConnector):
             response_dict = _safe_xml_to_dict(xml)
         except Exception as e:
             self.error_print(PAN_ERR_UNABLE_TO_PARSE_REPLY, e)
-            return action_result.set_status(phantom.APP_ERROR, f"{PAN_ERR_UNABLE_TO_PARSE_REPLY}: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"{PAN_ERR_UNABLE_TO_PARSE_REPLY}: {e!s}"
+            )
 
         self._parse_response(response_dict, action_result)
 
@@ -249,7 +271,10 @@ class PanConnector(BaseConnector):
         result_data = action_result.get_data()
 
         if len(result_data) == 0:
-            return (action_result.set_status(phantom.APP_ERROR, PAN_ERR_PARSE_POLICY_DATA), ret_name)
+            return (
+                action_result.set_status(phantom.APP_ERROR, PAN_ERR_PARSE_POLICY_DATA),
+                ret_name,
+            )
 
         result_data = result_data[0]
 
@@ -259,7 +284,10 @@ class PanConnector(BaseConnector):
 
         if entries is None:
             # Just means no rules have been configured
-            return (action_result.set_status(phantom.APP_ERROR, PAN_ERR_NO_POLICY_ENTRIES_FOUND), ret_name)
+            return (
+                action_result.set_status(phantom.APP_ERROR, PAN_ERR_NO_POLICY_ENTRIES_FOUND),
+                ret_name,
+            )
 
         # Convert entries into array, if it's a dict (this will happen if there is only one rule)
         if isinstance(entries, dict):
@@ -279,7 +307,9 @@ class PanConnector(BaseConnector):
                 break
 
         if ret_name is None:
-            return action_result.set_status(phantom.APP_ERROR, PAN_ERR_NO_ALLOW_POLICY_ENTRIES_FOUND), ret_name
+            return action_result.set_status(
+                phantom.APP_ERROR, PAN_ERR_NO_ALLOW_POLICY_ENTRIES_FOUND
+            ), ret_name
 
         return action_result.set_status(phantom.APP_SUCCESS), ret_name
 
@@ -302,7 +332,13 @@ class PanConnector(BaseConnector):
 
         xpath = SEC_POL_XPATH.format(vsys=vsys, sec_policy_name=sec_policy_name)
 
-        data = {"type": "config", "action": "set", "key": self._key, "xpath": xpath, "element": element}
+        data = {
+            "type": "config",
+            "action": "set",
+            "key": self._key,
+            "xpath": xpath,
+            "element": element,
+        }
 
         status = self._make_rest_call(data, action_result)
 
@@ -310,7 +346,13 @@ class PanConnector(BaseConnector):
             return action_result.get_status()
 
         # A connector-owned URL deny rule must precede every allow rule.
-        data = {"type": "config", "action": "move", "key": self._key, "xpath": xpath, "where": "top"}
+        data = {
+            "type": "config",
+            "action": "move",
+            "key": self._key,
+            "xpath": xpath,
+            "where": "top",
+        }
 
         move_action_result = ActionResult()
 
@@ -321,12 +363,16 @@ class PanConnector(BaseConnector):
             msg = move_action_result.get_message()
             if msg.find("already at the top") == -1:
                 # looks like an error that we should report
-                action_result.set_status(move_action_result.get_status(), move_action_result.get_message())
+                action_result.set_status(
+                    move_action_result.get_status(), move_action_result.get_message()
+                )
                 return action_result.get_status()
 
         return action_result.get_status()
 
-    def _add_security_policy(self, vsys, action_result, type, name=None, use_source=False, block_ip_grp=None):
+    def _add_security_policy(
+        self, vsys, action_result, type, name=None, use_source=False, block_ip_grp=None
+    ):
         if use_source:
             sec_policy_name = SEC_POL_NAME_SRC.format(type=type)
             element = SEC_POL_DENY_DEF_ELEMS_SRC
@@ -357,7 +403,13 @@ class PanConnector(BaseConnector):
             element += IP_GRP_SEC_POL_ELEM.format(ip_group_name="any")
 
         xpath = SEC_POL_XPATH.format(vsys=vsys, sec_policy_name=sec_policy_name)
-        data = {"type": "config", "action": "set", "key": self._key, "xpath": xpath, "element": element}
+        data = {
+            "type": "config",
+            "action": "set",
+            "key": self._key,
+            "xpath": xpath,
+            "element": element,
+        }
 
         status = self._make_rest_call(data, action_result)
 
@@ -365,7 +417,13 @@ class PanConnector(BaseConnector):
             return action_result.get_status()
 
         # move it to the top
-        data = {"type": "config", "action": "move", "key": self._key, "xpath": xpath, "where": "top"}
+        data = {
+            "type": "config",
+            "action": "move",
+            "key": self._key,
+            "xpath": xpath,
+            "where": "top",
+        }
 
         move_action_result = ActionResult()
 
@@ -376,7 +434,9 @@ class PanConnector(BaseConnector):
             msg = move_action_result.get_message()
             if msg.find("already at the top") == -1:
                 # looks like an error that we should report
-                action_result.set_status(move_action_result.get_status(), move_action_result.get_message())
+                action_result.set_status(
+                    move_action_result.get_status(), move_action_result.get_message()
+                )
                 return action_result.get_status()
 
         return action_result.get_status()
@@ -405,14 +465,20 @@ class PanConnector(BaseConnector):
         result_data = result_data.pop(0)
         job_id = result_data.get("job")
         if not job_id:
-            return action_result.set_status(phantom.APP_ERROR, "Commit response did not contain a job ID")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Commit response did not contain a job ID"
+            )
 
         self.debug_print(f"Commit job id: {job_id}")
 
         deadline = time.monotonic() + PAN_COMMIT_MAX_WAIT_SECS
         job = {}
         while time.monotonic() <= deadline:
-            data = {"type": "op", "key": self._key, "cmd": f"<show><jobs><id>{job_id}</id></jobs></show>"}
+            data = {
+                "type": "op",
+                "key": self._key,
+                "cmd": f"<show><jobs><id>{job_id}</id></jobs></show>",
+            }
 
             status_action_result = ActionResult()
 
@@ -503,7 +569,12 @@ class PanConnector(BaseConnector):
             "action": "set",
             "key": self._key,
             "xpath": URL_CAT_XPATH.format(vsys=vsys, url_category_name=BLOCK_URL_CAT_NAME),
-            "element": URL_CAT_ELEM.format(members="".join(URL_CAT_MEMBER_ELEM.format(url=xml_escape(member)) for member in category_members)),
+            "element": URL_CAT_ELEM.format(
+                members="".join(
+                    URL_CAT_MEMBER_ELEM.format(url=xml_escape(member))
+                    for member in category_members
+                )
+            ),
         }
 
         status = self._make_rest_call(data, action_result)
@@ -521,7 +592,9 @@ class PanConnector(BaseConnector):
         status = self._commit_config(action_result)
 
         if not phantom.is_fail(status) and is_pathful_url:
-            action_result.append_to_message("Warning: the pathful URL was blocked exactly as supplied; its host and subdomains are not covered.")
+            action_result.append_to_message(
+                "Warning: the pathful URL was blocked exactly as supplied; its host and subdomains are not covered."
+            )
         if not phantom.is_fail(status) and self._sec_policy:
             action_result.append_to_message(
                 "The sec_policy parameter is no longer used; the connector URL deny policy is moved to the top of the rulebase."
@@ -596,7 +669,9 @@ class PanConnector(BaseConnector):
             return action_result.get_status()
 
         # Create the policy
-        status = self._add_security_policy(vsys, action_result, SEC_POL_APP_TYPE, BLOCK_APP_GROUP_NAME)
+        status = self._add_security_policy(
+            vsys, action_result, SEC_POL_APP_TYPE, BLOCK_APP_GROUP_NAME
+        )
 
         if phantom.is_fail(status):
             return action_result.get_status()
@@ -659,7 +734,9 @@ class PanConnector(BaseConnector):
             "action": "set",
             "key": self._key,
             "xpath": TAG_XPATH.format(vsys=vsys),
-            "element": TAG_ELEM.format(tag=tag, tag_comment=TAG_CONTAINER_COMMENT, tag_color=TAG_COLOR),
+            "element": TAG_ELEM.format(
+                tag=tag, tag_comment=TAG_CONTAINER_COMMENT, tag_color=TAG_COLOR
+            ),
         }
 
         status = self._make_rest_call(data, action_result)
@@ -678,7 +755,13 @@ class PanConnector(BaseConnector):
 
         element = IP_ADDR_ELEM.format(type=self._ip_type, ip=block_ip, tag=tag)
 
-        data = {"type": "config", "action": "set", "key": self._key, "xpath": address_xpath, "element": element}
+        data = {
+            "type": "config",
+            "action": "set",
+            "key": self._key,
+            "xpath": address_xpath,
+            "element": element,
+        }
 
         status = self._make_rest_call(data, action_result)
 
@@ -785,7 +868,9 @@ class PanConnector(BaseConnector):
             return action_result.get_status()
 
         # Create the policy
-        status = self._add_security_policy(vsys, action_result, SEC_POL_IP_TYPE, use_source=use_source, block_ip_grp=block_ip_grp)
+        status = self._add_security_policy(
+            vsys, action_result, SEC_POL_IP_TYPE, use_source=use_source, block_ip_grp=block_ip_grp
+        )
 
         if phantom.is_fail(status):
             return action_result.get_status()
@@ -831,7 +916,10 @@ class PanConnector(BaseConnector):
             return action_result.get_status()
 
         if "Code: '7'" in action_result.get_message():
-            return action_result.set_status(phantom.APP_ERROR, PAN_REST_CALL_FAILED.format(code="7", message="Object not present"))
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                PAN_REST_CALL_FAILED.format(code="7", message="Object not present"),
+            )
 
         try:
             result_data = action_result.get_data().pop(0)
@@ -867,10 +955,14 @@ class PanConnector(BaseConnector):
             device_version = result_data["system"]["sw-version"]
         except Exception as e:
             self.error_print("Handled exception while parsing sw-version", e)
-            return action_result.set_status(phantom.APP_ERROR, "Unable to parse system info response")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Unable to parse system info response"
+            )
 
         if not device_version:
-            return action_result.set_status(phantom.APP_ERROR, "Unable to get version from the device")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Unable to get version from the device"
+            )
 
         self.save_progress(f"Got device version: {device_version}")
 
@@ -932,7 +1024,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -964,7 +1058,9 @@ if __name__ == "__main__":
             headers["Referer"] = login_url
 
             print("Logging into Platform to get the session id")
-            r2 = requests.post(login_url, verify=verify, data=data, headers=headers, timeout=PAN_DEFAULT_TIMEOUT)
+            r2 = requests.post(
+                login_url, verify=verify, data=data, headers=headers, timeout=PAN_DEFAULT_TIMEOUT
+            )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
             print("Unable to get session id from the platform. Error: " + str(e))
