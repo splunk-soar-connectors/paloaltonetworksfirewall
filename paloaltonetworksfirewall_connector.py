@@ -30,7 +30,6 @@ from phantom.base_connector import BaseConnector
 
 from paloaltonetworksfirewall_consts import *
 
-
 MAX_XML_REPLY_BYTES = 10 * 1024 * 1024
 DOCTYPE_RE = re.compile(rb"<!DOCTYPE", re.IGNORECASE)
 
