@@ -28,7 +28,7 @@ import xmltodict
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from paloaltonetworksfirewall_consts import *
+import paloaltonetworksfirewall_consts as consts
 
 MAX_XML_REPLY_BYTES = 10 * 1024 * 1024
 DOCTYPE_RE = re.compile(rb"<!DOCTYPE", re.IGNORECASE)
@@ -111,22 +111,23 @@ class PanConnector(BaseConnector):
 
         if response is None:
             return action_result.set_status(
-                phantom.APP_ERROR, PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response")
+                phantom.APP_ERROR, consts.PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response")
             )
 
         status = response.get("@status")
 
         if status is None:
             return action_result.set_status(
-                phantom.APP_ERROR, PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response/status")
+                phantom.APP_ERROR,
+                consts.PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response/status"),
             )
 
         if status != "success":
             action_result.set_status(
-                phantom.APP_ERROR, PAN_ERR_REPLY_NOT_SUCC.format(status=status)
+                phantom.APP_ERROR, consts.PAN_ERR_REPLY_NOT_SUCC.format(status=status)
             )
         else:
-            action_result.set_status(phantom.APP_SUCCESS, PAN_SUCC_REST_CALL_SUCCEEDED)
+            action_result.set_status(phantom.APP_SUCCESS, consts.PAN_SUCC_REST_CALL_SUCCEEDED)
 
         code = response.get("@code")
         if code is not None:
@@ -142,20 +143,20 @@ class PanConnector(BaseConnector):
         return action_result.get_status()
 
     def _validate_action_parameters(self, param):
-        for param_name in (PAN_JSON_VSYS, PAN_JSON_URL, PAN_JSON_APPLICATION):
+        for param_name in (consts.PAN_JSON_VSYS, consts.PAN_JSON_URL, consts.PAN_JSON_APPLICATION):
             value = param.get(param_name)
             if value is not None and (
                 not isinstance(value, str) or self._XPATH_META_RE.search(value)
             ):
                 return f"Invalid value for '{param_name}' parameter"
 
-        ip_value = param.get(PAN_JSON_IP)
+        ip_value = param.get(consts.PAN_JSON_IP)
         if ip_value is not None and (
             not isinstance(ip_value, str)
             or len(ip_value) > 255
             or any(char in self._IP_META_CHARS for char in ip_value)
         ):
-            return f"Invalid value for '{PAN_JSON_IP}' parameter"
+            return f"Invalid value for '{consts.PAN_JSON_IP}' parameter"
 
         return None
 
@@ -164,37 +165,37 @@ class PanConnector(BaseConnector):
 
         try:
             response = requests.post(
-                self._base_url, data=data, verify=self._verify, timeout=PAN_DEFAULT_TIMEOUT
+                self._base_url, data=data, verify=self._verify, timeout=consts.PAN_DEFAULT_TIMEOUT
             )
         except Exception as e:
-            self.error_print(PAN_ERR_DEVICE_CONNECTIVITY, e)
+            self.error_print(consts.PAN_ERR_DEVICE_CONNECTIVITY, e)
             return action_result.set_status(
-                phantom.APP_ERROR, f"{PAN_ERR_DEVICE_CONNECTIVITY}: {e!s}"
+                phantom.APP_ERROR, f"{consts.PAN_ERR_DEVICE_CONNECTIVITY}: {e!s}"
             )
 
         try:
             xml = response.text
             response_dict = _safe_xml_to_dict(xml)
         except Exception as e:
-            self.error_print(PAN_ERR_UNABLE_TO_PARSE_REPLY, e)
+            self.error_print(consts.PAN_ERR_UNABLE_TO_PARSE_REPLY, e)
             return action_result.set_status(
-                phantom.APP_ERROR, f"{PAN_ERR_UNABLE_TO_PARSE_REPLY}: {e!s}"
+                phantom.APP_ERROR, f"{consts.PAN_ERR_UNABLE_TO_PARSE_REPLY}: {e!s}"
             )
 
         response = response_dict.get("response")
 
         if response is None:
-            message = PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response")
+            message = consts.PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response")
             return action_result.set_status(phantom.APP_ERROR, message)
 
         status = response.get("@status")
 
         if status is None:
-            message = PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response/status")
+            message = consts.PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response/status")
             return action_result.set_status(phantom.APP_ERROR, message)
 
         if status != "success":
-            message = PAN_ERR_REPLY_NOT_SUCC.format(status=status)
+            message = consts.PAN_ERR_REPLY_NOT_SUCC.format(status=status)
             json_resp = json.dumps(response).replace("{", ":").replace("}", "")
             message += f". Response from server: {json_resp}"
             return action_result.set_status(phantom.APP_ERROR, message)
@@ -202,13 +203,13 @@ class PanConnector(BaseConnector):
         result = response.get("result")
 
         if result is None:
-            message = PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response/result")
+            message = consts.PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response/result")
             return action_result.set_status(phantom.APP_ERROR, message)
 
         key = result.get("key")
 
         if key is None:
-            message = PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response/result/key")
+            message = consts.PAN_ERR_REPLY_FORMAT_KEY_MISSING.format(key="response/result/key")
             return action_result.set_status(phantom.APP_ERROR, message)
 
         self._key = key
@@ -225,15 +226,15 @@ class PanConnector(BaseConnector):
     def _test_connectivity(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        self.save_progress(PAN_PROG_USING_BASE_URL.format(base_url=self._base_url))
+        self.save_progress(consts.PAN_PROG_USING_BASE_URL.format(base_url=self._base_url))
 
         status = self._get_key(action_result)
 
         if phantom.is_fail(status):
-            self.save_progress(PAN_ERR_TEST_CONNECTIVITY_FAILED)
+            self.save_progress(consts.PAN_ERR_TEST_CONNECTIVITY_FAILED)
             return action_result.get_status()
 
-        self.save_progress(PAN_SUCC_TEST_CONNECTIVITY_PASSED)
+        self.save_progress(consts.PAN_SUCC_TEST_CONNECTIVITY_PASSED)
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _make_rest_call(self, data, action_result):
@@ -241,12 +242,12 @@ class PanConnector(BaseConnector):
 
         try:
             response = requests.post(
-                self._base_url, data=data, verify=self._verify, timeout=PAN_DEFAULT_TIMEOUT
+                self._base_url, data=data, verify=self._verify, timeout=consts.PAN_DEFAULT_TIMEOUT
             )
         except Exception as e:
-            self.error_print(PAN_ERR_DEVICE_CONNECTIVITY, e)
+            self.error_print(consts.PAN_ERR_DEVICE_CONNECTIVITY, e)
             return action_result.set_status(
-                phantom.APP_ERROR, f"{PAN_ERR_DEVICE_CONNECTIVITY}: {e!s}"
+                phantom.APP_ERROR, f"{consts.PAN_ERR_DEVICE_CONNECTIVITY}: {e!s}"
             )
 
         try:
@@ -256,9 +257,9 @@ class PanConnector(BaseConnector):
 
             response_dict = _safe_xml_to_dict(xml)
         except Exception as e:
-            self.error_print(PAN_ERR_UNABLE_TO_PARSE_REPLY, e)
+            self.error_print(consts.PAN_ERR_UNABLE_TO_PARSE_REPLY, e)
             return action_result.set_status(
-                phantom.APP_ERROR, f"{PAN_ERR_UNABLE_TO_PARSE_REPLY}: {e!s}"
+                phantom.APP_ERROR, f"{consts.PAN_ERR_UNABLE_TO_PARSE_REPLY}: {e!s}"
             )
 
         self._parse_response(response_dict, action_result)
@@ -271,7 +272,7 @@ class PanConnector(BaseConnector):
 
         if len(result_data) == 0:
             return (
-                action_result.set_status(phantom.APP_ERROR, PAN_ERR_PARSE_POLICY_DATA),
+                action_result.set_status(phantom.APP_ERROR, consts.PAN_ERR_PARSE_POLICY_DATA),
                 ret_name,
             )
 
@@ -284,7 +285,7 @@ class PanConnector(BaseConnector):
         if entries is None:
             # Just means no rules have been configured
             return (
-                action_result.set_status(phantom.APP_ERROR, PAN_ERR_NO_POLICY_ENTRIES_FOUND),
+                action_result.set_status(phantom.APP_ERROR, consts.PAN_ERR_NO_POLICY_ENTRIES_FOUND),
                 ret_name,
             )
 
@@ -307,29 +308,29 @@ class PanConnector(BaseConnector):
 
         if ret_name is None:
             return action_result.set_status(
-                phantom.APP_ERROR, PAN_ERR_NO_ALLOW_POLICY_ENTRIES_FOUND
+                phantom.APP_ERROR, consts.PAN_ERR_NO_ALLOW_POLICY_ENTRIES_FOUND
             ), ret_name
 
         return action_result.set_status(phantom.APP_SUCCESS), ret_name
 
     def _add_url_security_policy(self, vsys, action_result, type):
-        element = SEC_POL_DENY_DEF_ELEMS.replace(
+        element = consts.SEC_POL_DENY_DEF_ELEMS.replace(
             "<category><member>any</member></category>",
-            URL_CAT_SEC_POL_ELEM.format(url_category_name=BLOCK_URL_CAT_NAME),
+            consts.URL_CAT_SEC_POL_ELEM.format(url_category_name=consts.BLOCK_URL_CAT_NAME),
         )
-        sec_policy_name = SEC_POL_NAME.format(type=type)
+        sec_policy_name = consts.SEC_POL_NAME.format(type=type)
 
         self.debug_print(f"Creating security policy: {sec_policy_name}")
-        element += ACTION_NODE_DENY
-        element += APP_GRP_SEC_POL_ELEM.format(app_group_name="any")
-        element += IP_GRP_SEC_POL_ELEM.format(ip_group_name="any")
+        element += consts.ACTION_NODE_DENY
+        element += consts.APP_GRP_SEC_POL_ELEM.format(app_group_name="any")
+        element += consts.IP_GRP_SEC_POL_ELEM.format(ip_group_name="any")
 
         if self._major_version > 9:
             element += "<source-hip><member>any</member></source-hip><destination-hip><member>any</member></destination-hip>"
         else:
             element += "<hip-profiles><member>any</member></hip-profiles>"
 
-        xpath = SEC_POL_XPATH.format(vsys=vsys, sec_policy_name=sec_policy_name)
+        xpath = consts.SEC_POL_XPATH.format(vsys=vsys, sec_policy_name=sec_policy_name)
 
         data = {
             "type": "config",
@@ -373,11 +374,11 @@ class PanConnector(BaseConnector):
         self, vsys, action_result, type, name=None, use_source=False, block_ip_grp=None
     ):
         if use_source:
-            sec_policy_name = SEC_POL_NAME_SRC.format(type=type)
-            element = SEC_POL_DENY_DEF_ELEMS_SRC
+            sec_policy_name = consts.SEC_POL_NAME_SRC.format(type=type)
+            element = consts.SEC_POL_DENY_DEF_ELEMS_SRC
         else:
-            sec_policy_name = SEC_POL_NAME.format(type=type)
-            element = SEC_POL_DENY_DEF_ELEMS
+            sec_policy_name = consts.SEC_POL_NAME.format(type=type)
+            element = consts.SEC_POL_DENY_DEF_ELEMS
 
         if self._major_version > 9:
             element += "<source-hip><member>any</member></source-hip><destination-hip><member>any</member></destination-hip>"
@@ -386,22 +387,22 @@ class PanConnector(BaseConnector):
 
         self.debug_print(f"Creating Security Policy: {sec_policy_name}")
 
-        if type == SEC_POL_URL_TYPE:
+        if type == consts.SEC_POL_URL_TYPE:
             # URL needs to be handled differently
             return self._add_url_security_policy(vsys, action_result, type)
-        elif type == SEC_POL_IP_TYPE:
-            element += ACTION_NODE_DENY
-            element += APP_GRP_SEC_POL_ELEM.format(app_group_name="any")
+        elif type == consts.SEC_POL_IP_TYPE:
+            element += consts.ACTION_NODE_DENY
+            element += consts.APP_GRP_SEC_POL_ELEM.format(app_group_name="any")
             if use_source:
-                element += IP_GRP_SEC_POL_ELEM_SRC.format(ip_group_name=block_ip_grp)
+                element += consts.IP_GRP_SEC_POL_ELEM_SRC.format(ip_group_name=block_ip_grp)
             else:
-                element += IP_GRP_SEC_POL_ELEM.format(ip_group_name=block_ip_grp)
-        elif type == SEC_POL_APP_TYPE:
-            element += ACTION_NODE_DENY
-            element += APP_GRP_SEC_POL_ELEM.format(app_group_name=name)
-            element += IP_GRP_SEC_POL_ELEM.format(ip_group_name="any")
+                element += consts.IP_GRP_SEC_POL_ELEM.format(ip_group_name=block_ip_grp)
+        elif type == consts.SEC_POL_APP_TYPE:
+            element += consts.ACTION_NODE_DENY
+            element += consts.APP_GRP_SEC_POL_ELEM.format(app_group_name=name)
+            element += consts.IP_GRP_SEC_POL_ELEM.format(ip_group_name="any")
 
-        xpath = SEC_POL_XPATH.format(vsys=vsys, sec_policy_name=sec_policy_name)
+        xpath = consts.SEC_POL_XPATH.format(vsys=vsys, sec_policy_name=sec_policy_name)
         data = {
             "type": "config",
             "action": "set",
@@ -470,7 +471,7 @@ class PanConnector(BaseConnector):
 
         self.debug_print(f"Commit job id: {job_id}")
 
-        deadline = time.monotonic() + PAN_COMMIT_MAX_WAIT_SECS
+        deadline = time.monotonic() + consts.PAN_COMMIT_MAX_WAIT_SECS
         job = {}
         while time.monotonic() <= deadline:
             data = {
@@ -498,13 +499,13 @@ class PanConnector(BaseConnector):
                 break
 
             # send the % progress
-            self.send_progress(PAN_PROG_COMMIT_PROGRESS, progress=job.get("progress"))
+            self.send_progress(consts.PAN_PROG_COMMIT_PROGRESS, progress=job.get("progress"))
 
             time.sleep(2)
         else:
             return action_result.set_status(
                 phantom.APP_ERROR,
-                f"Commit job '{job_id}' did not finish within {PAN_COMMIT_MAX_WAIT_SECS} seconds",
+                f"Commit job '{job_id}' did not finish within {consts.PAN_COMMIT_MAX_WAIT_SECS} seconds",
             )
 
         job_result = job.get("result")
@@ -530,13 +531,13 @@ class PanConnector(BaseConnector):
         if phantom.is_fail(status):
             return action_result.get_status()
 
-        vsys = param.get(PAN_JSON_VSYS, "vsys1")
+        vsys = param.get(consts.PAN_JSON_VSYS, "vsys1")
 
         self.debug_print("Removing the blocked URL")
 
-        block_url = param[PAN_JSON_URL]
+        block_url = param[consts.PAN_JSON_URL]
         for category_member in self._url_category_members(block_url)[0]:
-            xpath = f"{URL_CAT_XPATH.format(vsys=vsys, url_category_name=BLOCK_URL_CAT_NAME)}{DEL_URL_XPATH.format(url=category_member)}"
+            xpath = f"{consts.URL_CAT_XPATH.format(vsys=vsys, url_category_name=consts.BLOCK_URL_CAT_NAME)}{consts.DEL_URL_XPATH.format(url=category_member)}"
 
             data = {"type": "config", "action": "delete", "key": self._key, "xpath": xpath}
 
@@ -557,20 +558,22 @@ class PanConnector(BaseConnector):
         if phantom.is_fail(status):
             return action_result.get_status()
 
-        vsys = param.get(PAN_JSON_VSYS, "vsys1")
-        self._sec_policy = param.get(PAN_JSON_SEC_POLICY)
+        vsys = param.get(consts.PAN_JSON_VSYS, "vsys1")
+        self._sec_policy = param.get(consts.PAN_JSON_SEC_POLICY)
 
         self.debug_print("Creating custom URL category")
-        block_url = param[PAN_JSON_URL]
+        block_url = param[consts.PAN_JSON_URL]
         category_members, is_pathful_url = self._url_category_members(block_url)
         data = {
             "type": "config",
             "action": "set",
             "key": self._key,
-            "xpath": URL_CAT_XPATH.format(vsys=vsys, url_category_name=BLOCK_URL_CAT_NAME),
-            "element": URL_CAT_ELEM.format(
+            "xpath": consts.URL_CAT_XPATH.format(
+                vsys=vsys, url_category_name=consts.BLOCK_URL_CAT_NAME
+            ),
+            "element": consts.URL_CAT_ELEM.format(
                 members="".join(
-                    URL_CAT_MEMBER_ELEM.format(url=xml_escape(member))
+                    consts.URL_CAT_MEMBER_ELEM.format(url=xml_escape(member))
                     for member in category_members
                 )
             ),
@@ -582,7 +585,7 @@ class PanConnector(BaseConnector):
             return action_result.get_status()
 
         # Create the policy
-        status = self._add_security_policy(vsys, action_result, SEC_POL_URL_TYPE)
+        status = self._add_security_policy(vsys, action_result, consts.SEC_POL_URL_TYPE)
 
         if phantom.is_fail(status):
             return action_result.get_status()
@@ -623,11 +626,11 @@ class PanConnector(BaseConnector):
         if phantom.is_fail(status):
             return action_result.get_status()
 
-        vsys = param.get(PAN_JSON_VSYS, "vsys1")
+        vsys = param.get(consts.PAN_JSON_VSYS, "vsys1")
 
-        block_app = param[PAN_JSON_APPLICATION]
+        block_app = param[consts.PAN_JSON_APPLICATION]
 
-        xpath = f"{APP_GRP_XPATH.format(vsys=vsys, app_group_name=BLOCK_APP_GROUP_NAME)}{DEL_APP_XPATH.format(app_name=block_app)}"
+        xpath = f"{consts.APP_GRP_XPATH.format(vsys=vsys, app_group_name=consts.BLOCK_APP_GROUP_NAME)}{consts.DEL_APP_XPATH.format(app_name=block_app)}"
 
         data = {"type": "config", "action": "delete", "key": self._key, "xpath": xpath}
 
@@ -648,18 +651,20 @@ class PanConnector(BaseConnector):
         if phantom.is_fail(status):
             return action_result.get_status()
 
-        vsys = param.get(PAN_JSON_VSYS, "vsys1")
+        vsys = param.get(consts.PAN_JSON_VSYS, "vsys1")
 
         self.debug_print("Creating the Application Group")
 
-        block_app = param[PAN_JSON_APPLICATION]
+        block_app = param[consts.PAN_JSON_APPLICATION]
 
         data = {
             "type": "config",
             "action": "set",
             "key": self._key,
-            "xpath": APP_GRP_XPATH.format(vsys=vsys, app_group_name=BLOCK_APP_GROUP_NAME),
-            "element": APP_GRP_ELEM.format(app_name=xml_escape(block_app)),
+            "xpath": consts.APP_GRP_XPATH.format(
+                vsys=vsys, app_group_name=consts.BLOCK_APP_GROUP_NAME
+            ),
+            "element": consts.APP_GRP_ELEM.format(app_name=xml_escape(block_app)),
         }
 
         status = self._make_rest_call(data, action_result)
@@ -669,7 +674,7 @@ class PanConnector(BaseConnector):
 
         # Create the policy
         status = self._add_security_policy(
-            vsys, action_result, SEC_POL_APP_TYPE, BLOCK_APP_GROUP_NAME
+            vsys, action_result, consts.SEC_POL_APP_TYPE, consts.BLOCK_APP_GROUP_NAME
         )
 
         if phantom.is_fail(status):
@@ -686,9 +691,9 @@ class PanConnector(BaseConnector):
 
         new_ip = ip.replace("-", " - ").replace(":", "-")
         if not new_ip[0].isalnum():
-            name = f"{PHANTOM_ADDRESS_NAME} {rem_slash(new_ip)}"
+            name = f"{consts.PHANTOM_ADDRESS_NAME} {rem_slash(new_ip)}"
         else:
-            name = f"{rem_slash(new_ip)} {PHANTOM_ADDRESS_NAME}"
+            name = f"{rem_slash(new_ip)} {consts.PHANTOM_ADDRESS_NAME}"
 
         # Object name can't exceed 63 characters
         if len(name) > 63:
@@ -732,9 +737,9 @@ class PanConnector(BaseConnector):
             "type": "config",
             "action": "set",
             "key": self._key,
-            "xpath": TAG_XPATH.format(vsys=vsys),
-            "element": TAG_ELEM.format(
-                tag=tag, tag_comment=TAG_CONTAINER_COMMENT, tag_color=TAG_COLOR
+            "xpath": consts.TAG_XPATH.format(vsys=vsys),
+            "element": consts.TAG_ELEM.format(
+                tag=tag, tag_comment=consts.TAG_CONTAINER_COMMENT, tag_color=consts.TAG_COLOR
             ),
         }
 
@@ -746,13 +751,15 @@ class PanConnector(BaseConnector):
         # Try to figure out the type of ip
         self.find_ip_type(block_ip)
         if not self._ip_type:
-            return action_result.set_status(phantom.APP_ERROR, PAN_ERR_INVALID_IP_FORMAT), name
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.PAN_ERR_INVALID_IP_FORMAT
+            ), name
 
         name = self._get_addr_name(block_ip)
 
-        address_xpath = IP_ADDR_XPATH.format(vsys=vsys, ip_addr_name=name)
+        address_xpath = consts.IP_ADDR_XPATH.format(vsys=vsys, ip_addr_name=name)
 
-        element = IP_ADDR_ELEM.format(type=self._ip_type, ip=block_ip, tag=tag)
+        element = consts.IP_ADDR_ELEM.format(type=self._ip_type, ip=block_ip, tag=tag)
 
         data = {
             "type": "config",
@@ -776,36 +783,36 @@ class PanConnector(BaseConnector):
         if phantom.is_fail(status):
             return action_result.get_status()
 
-        vsys = param.get(PAN_JSON_VSYS, "vsys1")
+        vsys = param.get(consts.PAN_JSON_VSYS, "vsys1")
 
         # Create the ip addr name
-        unblock_ip = param[PAN_JSON_IP]
+        unblock_ip = param[consts.PAN_JSON_IP]
         # Sanitize the ip value
         unblock_ip = unblock_ip.replace(" ", "").strip("/").strip("-")
 
         if not unblock_ip:
-            return action_result.set_status(phantom.APP_ERROR, PAN_ERR_INVALID_IP_FORMAT)
+            return action_result.set_status(phantom.APP_ERROR, consts.PAN_ERR_INVALID_IP_FORMAT)
 
         # Try to figure out the type of ip
         self.find_ip_type(unblock_ip)
         if not self._ip_type:
-            return action_result.set_status(phantom.APP_ERROR, PAN_ERR_INVALID_IP_FORMAT)
+            return action_result.set_status(phantom.APP_ERROR, consts.PAN_ERR_INVALID_IP_FORMAT)
 
-        use_source = param.get(PAN_JSON_SOURCE_ADDRESS, PAN_DEFAULT_SOURCE_ADDRESS)
+        use_source = param.get(consts.PAN_JSON_SOURCE_ADDRESS, consts.PAN_DEFAULT_SOURCE_ADDRESS)
 
         if use_source:
-            block_ip_grp = BLOCK_IP_GROUP_NAME_SRC
-            sec_policy_name = SEC_POL_NAME_SRC.format(type="IP")
+            block_ip_grp = consts.BLOCK_IP_GROUP_NAME_SRC
+            sec_policy_name = consts.SEC_POL_NAME_SRC.format(type="IP")
             entry_type = "source"
         else:
-            block_ip_grp = BLOCK_IP_GROUP_NAME
-            sec_policy_name = SEC_POL_NAME.format(type="IP")
+            block_ip_grp = consts.BLOCK_IP_GROUP_NAME
+            sec_policy_name = consts.SEC_POL_NAME.format(type="IP")
             entry_type = "destination"
 
         addr_name = self._get_addr_name(unblock_ip)
 
         # Remove the entry of the IP from the address group
-        xpath = f"{ADDR_GRP_XPATH.format(vsys=vsys, ip_group_name=block_ip_grp)}{DEL_ADDR_GRP_XPATH.format(addr_name=addr_name)}"
+        xpath = f"{consts.ADDR_GRP_XPATH.format(vsys=vsys, ip_group_name=block_ip_grp)}{consts.DEL_ADDR_GRP_XPATH.format(addr_name=addr_name)}"
 
         # Remove the address from the phantom address group
         data = {"type": "config", "action": "delete", "key": self._key, "xpath": xpath}
@@ -827,24 +834,24 @@ class PanConnector(BaseConnector):
         if phantom.is_fail(status):
             return action_result.get_status()
 
-        vsys = param.get(PAN_JSON_VSYS, "vsys1")
+        vsys = param.get(consts.PAN_JSON_VSYS, "vsys1")
 
         # First create the ip
         self.debug_print("Adding the IP Group")
 
-        block_ip = param[PAN_JSON_IP]
+        block_ip = param[consts.PAN_JSON_IP]
         # Sanitize the ip value
         block_ip = block_ip.replace(" ", "").strip("/").strip("-")
         if not block_ip:
-            return action_result.set_status(phantom.APP_ERROR, PAN_ERR_INVALID_IP_FORMAT)
+            return action_result.set_status(phantom.APP_ERROR, consts.PAN_ERR_INVALID_IP_FORMAT)
 
         # check and pass to create policy
-        use_source = param.get(PAN_JSON_SOURCE_ADDRESS, PAN_DEFAULT_SOURCE_ADDRESS)
+        use_source = param.get(consts.PAN_JSON_SOURCE_ADDRESS, consts.PAN_DEFAULT_SOURCE_ADDRESS)
 
         if use_source:
-            block_ip_grp = BLOCK_IP_GROUP_NAME_SRC
+            block_ip_grp = consts.BLOCK_IP_GROUP_NAME_SRC
         else:
-            block_ip_grp = BLOCK_IP_GROUP_NAME
+            block_ip_grp = consts.BLOCK_IP_GROUP_NAME
 
         status, addr_name = self._add_address(vsys, block_ip, action_result)
 
@@ -857,8 +864,8 @@ class PanConnector(BaseConnector):
             "type": "config",
             "action": "set",
             "key": self._key,
-            "xpath": ADDR_GRP_XPATH.format(vsys=vsys, ip_group_name=block_ip_grp),
-            "element": ADDR_GRP_ELEM.format(addr_name=addr_name),
+            "xpath": consts.ADDR_GRP_XPATH.format(vsys=vsys, ip_group_name=block_ip_grp),
+            "element": consts.ADDR_GRP_ELEM.format(addr_name=addr_name),
         }
 
         status = self._make_rest_call(data, action_result)
@@ -868,7 +875,11 @@ class PanConnector(BaseConnector):
 
         # Create the policy
         status = self._add_security_policy(
-            vsys, action_result, SEC_POL_IP_TYPE, use_source=use_source, block_ip_grp=block_ip_grp
+            vsys,
+            action_result,
+            consts.SEC_POL_IP_TYPE,
+            use_source=use_source,
+            block_ip_grp=block_ip_grp,
         )
 
         if phantom.is_fail(status):
@@ -887,7 +898,7 @@ class PanConnector(BaseConnector):
             return action_result.get_status()
 
         # Add the address to the phantom address group
-        data = {"type": "config", "action": "get", "key": self._key, "xpath": APP_LIST_XPATH}
+        data = {"type": "config", "action": "get", "key": self._key, "xpath": consts.APP_LIST_XPATH}
 
         status = self._make_rest_call(data, action_result)
 
@@ -903,11 +914,11 @@ class PanConnector(BaseConnector):
                 results.extend(result_data["application"]["entry"])
         except Exception as e:
             self.error_print("Handled exception while parsing predefined applications response", e)
-            return action_result.set_status(phantom.APP_ERROR, PAN_ERR_APP_RESPONSE)
+            return action_result.set_status(phantom.APP_ERROR, consts.PAN_ERR_APP_RESPONSE)
 
-        vsys = param.get(PAN_JSON_VSYS, "vsys1")
+        vsys = param.get(consts.PAN_JSON_VSYS, "vsys1")
         # Fetch the list of vsys visible custom applications
-        data["xpath"] = CUSTOM_APP_LIST_XPATH.format(vsys=vsys)
+        data["xpath"] = consts.CUSTOM_APP_LIST_XPATH.format(vsys=vsys)
 
         status = self._make_rest_call(data, action_result)
 
@@ -917,7 +928,7 @@ class PanConnector(BaseConnector):
         if "Code: '7'" in action_result.get_message():
             return action_result.set_status(
                 phantom.APP_ERROR,
-                PAN_REST_CALL_FAILED.format(code="7", message="Object not present"),
+                consts.PAN_REST_CALL_FAILED.format(code="7", message="Object not present"),
             )
 
         try:
@@ -927,17 +938,17 @@ class PanConnector(BaseConnector):
                 results.extend(result_data["application"]["entry"])
         except Exception as e:
             self.error_print("Handled exception while parsing custom applications response", e)
-            return action_result.set_status(phantom.APP_ERROR, PAN_ERR_APP_RESPONSE)
+            return action_result.set_status(phantom.APP_ERROR, consts.PAN_ERR_APP_RESPONSE)
 
         action_result.update_data(results)
 
-        action_result.update_summary({PAN_JSON_TOTAL_APPLICATIONS: len(results)})
+        action_result.update_summary({consts.PAN_JSON_TOTAL_APPLICATIONS: len(results)})
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _validate_version(self, action_result):
         # make a rest call to get the info
-        data = {"type": "op", "key": self._key, "cmd": SHOW_SYSTEM_INFO}
+        data = {"type": "op", "key": self._key, "cmd": consts.SHOW_SYSTEM_INFO}
 
         ver_ar = ActionResult()
 
@@ -992,19 +1003,19 @@ class PanConnector(BaseConnector):
 
         if action == phantom.ACTION_ID_TEST_ASSET_CONNECTIVITY:
             result = self._test_connectivity(param)
-        elif action == ACTION_ID_BLOCK_URL:
+        elif action == consts.ACTION_ID_BLOCK_URL:
             result = self._block_url(param)
-        elif action == ACTION_ID_UNBLOCK_URL:
+        elif action == consts.ACTION_ID_UNBLOCK_URL:
             result = self._unblock_url(param)
-        elif action == ACTION_ID_BLOCK_APPLICATION:
+        elif action == consts.ACTION_ID_BLOCK_APPLICATION:
             result = self._block_application(param)
-        elif action == ACTION_ID_UNBLOCK_APPLICATION:
+        elif action == consts.ACTION_ID_UNBLOCK_APPLICATION:
             result = self._unblock_application(param)
-        elif action == ACTION_ID_BLOCK_IP:
+        elif action == consts.ACTION_ID_BLOCK_IP:
             result = self._block_ip(param)
-        elif action == ACTION_ID_UNBLOCK_IP:
+        elif action == consts.ACTION_ID_UNBLOCK_IP:
             result = self._unblock_ip(param)
-        elif action == ACTION_ID_LIST_APPS:
+        elif action == consts.ACTION_ID_LIST_APPS:
             result = self._list_apps(param)
 
         return result
@@ -1044,7 +1055,7 @@ if __name__ == "__main__":
         try:
             print("Accessing the Login page")
             login_url = BaseConnector._get_phantom_base_url() + "login"
-            r = requests.get(login_url, verify=verify, timeout=PAN_DEFAULT_TIMEOUT)
+            r = requests.get(login_url, verify=verify, timeout=consts.PAN_DEFAULT_TIMEOUT)
             csrftoken = r.cookies["csrftoken"]
 
             data = dict()
@@ -1058,7 +1069,11 @@ if __name__ == "__main__":
 
             print("Logging into Platform to get the session id")
             r2 = requests.post(
-                login_url, verify=verify, data=data, headers=headers, timeout=PAN_DEFAULT_TIMEOUT
+                login_url,
+                verify=verify,
+                data=data,
+                headers=headers,
+                timeout=consts.PAN_DEFAULT_TIMEOUT,
             )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
