@@ -1,7 +1,7 @@
 # Palo Alto Networks Firewall
 
 Publisher: Splunk <br>
-Connector Version: 2.1.6 <br>
+Connector Version: 2.1.7 <br>
 Product Vendor: Palo Alto Networks <br>
 Product Name: Firewall <br>
 Minimum Product Version: 7.0.0
