@@ -1,4 +1,4 @@
-# File: paloaltonetworksfirewall_consts.py
+# This source file is paloaltonetworksfirewall_consts.py.
 #
 # Copyright (c) 2014-2026 Splunk Inc.
 #
